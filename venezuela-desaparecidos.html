@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Plataforma de búsqueda de personas tras el terremoto de Venezuela del 24 de junio de 2026.">
+<meta property="og:title" content="Venezuela Desaparecidos — Terremoto 2026">
+<meta property="og:description" content="Reporta y busca personas desaparecidas, en refugio o encontradas tras el terremoto.">
+<meta property="og:type" content="website">
+<title>Venezuela Desaparecidos — Terremoto 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --rojo: #A32D2D;
+    --rojo-bg: #FCEBEB;
+    --rojo-border: #F7C1C1;
+    --azul: #185FA5;
+    --azul-bg: #E6F1FB;
+    --azul-border: #B5D4F4;
+    --verde: #1D9E75;
+    --verde-bg: #E1F5EE;
+    --verde-border: #9FE1CB;
+    --text: #1a1a1a;
+    --text-muted: #666;
+    --text-hint: #999;
+    --border: #e5e5e5;
+    --surface: #f8f8f8;
+    --white: #ffffff;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f2f2f2;
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .site-header {
+    background: var(--rojo);
+    color: white;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .site-header svg { flex-shrink: 0; }
+  .site-header h1 { font-size: 16px; font-weight: 600; line-height: 1.2; }
+  .site-header p { font-size: 11px; opacity: 0.85; }
+  .header-badge {
+    margin-left: auto;
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  /* ALERT BANNER */
+  .alert-banner {
+    background: #fff3cd;
+    border-bottom: 1px solid #ffc107;
+    padding: 10px 20px;
+    font-size: 13px;
+    color: #664d03;
+    text-align: center;
+  }
+  .alert-banner strong { font-weight: 600; }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 57px;
+    z-index: 90;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 13px 8px;
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .tab-btn.active {
+    color: var(--rojo);
+    border-bottom-color: var(--rojo);
+  }
+  .tab-btn svg { vertical-align: -3px; margin-right: 4px; }
+
+  /* LAYOUT */
+  .container { max-width: 520px; margin: 0 auto; padding: 20px 16px 60px; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* PROGRESS */
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--rojo);
+    border-radius: 2px;
+    transition: width 0.3s ease;
+  }
+
+  /* STEPS */
+  .step { display: none; }
+  .step.active { display: block; }
+  .step-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--rojo-bg); color: var(--rojo);
+    font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-title { font-size: 16px; font-weight: 600; color: var(--text); }
+  .step-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  /* ESTADO SELECTOR */
+  .estado-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 24px; }
+  .estado-opt {
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--white);
+    user-select: none;
+  }
+  .estado-opt:active { transform: scale(0.97); }
+  .estado-opt svg { display: block; margin: 0 auto 8px; }
+  .estado-label { font-size: 13px; font-weight: 600; }
+  .estado-desc { font-size: 10px; color: var(--text-hint); margin-top: 3px; line-height: 1.3; }
+  .estado-opt.sel-desaparecido { border-color: var(--rojo); background: var(--rojo-bg); }
+  .estado-opt.sel-desaparecido .estado-label { color: var(--rojo); }
+  .estado-opt.sel-refugio { border-color: var(--azul); background: var(--azul-bg); }
+  .estado-opt.sel-refugio .estado-label { color: var(--azul); }
+  .estado-opt.sel-encontrado { border-color: var(--verde); background: var(--verde-bg); }
+  .estado-opt.sel-encontrado .estado-label { color: var(--verde); }
+
+  /* FORM */
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 5px; font-weight: 500; }
+  .field input, .field textarea, .field select {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 15px;
+    color: var(--text);
+    background: var(--white);
+    outline: none;
+    transition: border-color 0.15s;
+    font-family: inherit;
+    -webkit-appearance: none;
+  }
+  .field input:focus, .field textarea:focus { border-color: var(--rojo); }
+  .field textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* PHOTO */
+  .photo-area {
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    background: var(--surface);
+    margin-bottom: 14px;
+    transition: background 0.15s;
+  }
+  .photo-area:active { background: #ebebeb; }
+  .photo-area svg { display: block; margin: 0 auto 10px; color: var(--text-hint); }
+  .photo-area p { font-size: 14px; color: var(--text-muted); font-weight: 500; }
+  .photo-area small { font-size: 11px; color: var(--text-hint); }
+  .preview-img {
+    width: 100%; max-height: 220px; object-fit: cover;
+    border-radius: var(--radius); display: none; margin-bottom: 10px;
+    border: 1px solid var(--border);
+  }
+  .change-photo-btn {
+    display: none;
+    width: 100%;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--white);
+    font-size: 13px;
+    color: var(--text-muted);
+    cursor: pointer;
+    margin-bottom: 14px;
+  }
+
+  /* ACTIONS */
+  .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+  .btn-back {
+    padding: 11px 18px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--white);
+    font-size: 14px; color: var(--text-muted); cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-next {
+    padding: 11px 20px; border-radius: var(--radius-sm);
+    border: none; background: var(--rojo);
+    font-size: 14px; font-weight: 600; color: white;
+    cursor: pointer; font-family: inherit;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-next:active { opacity: 0.9; transform: scale(0.99); }
+
+  /* FICHA */
+  .ficha-wrap {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+  }
+  .ficha {
+    background: var(--white);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #ddd;
+  }
+  .ficha-top {
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .ficha-top-text h2 { font-size: 15px; font-weight: 700; color: white; letter-spacing: 0.3px; }
+  .ficha-top-text p { font-size: 11px; color: rgba(255,255,255,0.85); margin-top: 2px; }
+  .ficha-body { display: flex; min-height: 170px; }
+  .ficha-foto {
+    width: 120px; flex-shrink: 0;
+    background: #f0f0f0;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .ficha-foto img { width: 100%; height: 100%; object-fit: cover; }
+  .ficha-foto-placeholder { text-align: center; color: #bbb; padding: 1rem; }
+  .ficha-info { flex: 1; padding: 12px 14px; }
+  .ficha-nombre {
+    font-size: 16px; font-weight: 700; color: #111;
+    line-height: 1.2; margin-bottom: 10px; padding-bottom: 8px;
+    border-bottom: 2px solid;
+  }
+  .ficha-row { display: flex; align-items: flex-start; gap: 7px; margin-bottom: 7px; }
+  .ficha-row svg { flex-shrink: 0; margin-top: 1px; }
+  .ficha-row-label { font-size: 10px; color: #888; display: block; line-height: 1; }
+  .ficha-row-val { font-size: 12px; color: #333; line-height: 1.4; }
+  .ficha-row-val.highlight { font-weight: 700; font-size: 13px; }
+  .ficha-msg { border-left: 3px solid; padding: 8px 12px; margin: 8px 12px; border-radius: 0 4px 4px 0; }
+  .ficha-msg p { font-size: 12px; color: #555; line-height: 1.5; font-style: italic; }
+  .ficha-footer {
+    background: #f8f8f8; padding: 9px 14px;
+    display: flex; justify-content: space-between; align-items: center;
+    border-top: 1px solid #eee;
+  }
+  .ficha-footer-tag { font-size: 10px; color: #999; }
+  .ficha-footer-tag span { font-weight: 600; }
+  .ficha-id { font-size: 10px; color: #ccc; font-family: monospace; }
+
+  /* SHARE BUTTONS */
+  .share-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .share-btn {
+    padding: 11px 12px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--white);
+    font-size: 13px; font-weight: 500; color: var(--text);
+    cursor: pointer; display: flex; align-items: center;
+    justify-content: center; gap: 7px; font-family: inherit;
+    transition: background 0.12s;
+  }
+  .share-btn:active { background: var(--surface); }
+  .share-btn.whatsapp { background: #e7f7ef; border-color: #a8e0c5; color: #1a7a4a; }
+  .share-btn.whatsapp:active { background: #d0f0e0; }
+
+  /* SEARCH */
+  .search-bar {
+    display: flex; gap: 8px; margin-bottom: 16px;
+  }
+  .search-bar input {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 11px 14px;
+    font-size: 15px;
+    color: var(--text);
+    background: var(--white);
+    outline: none;
+    font-family: inherit;
+  }
+  .search-bar input:focus { border-color: var(--rojo); }
+  .filter-row { display: flex; gap: 6px; margin-bottom: 20px; flex-wrap: wrap; }
+  .filter-pill {
+    padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 500;
+    border: 1px solid var(--border); background: var(--white); color: var(--text-muted);
+    cursor: pointer; transition: all 0.12s; font-family: inherit;
+  }
+  .filter-pill.active-todos { background: var(--text); color: white; border-color: var(--text); }
+  .filter-pill.active-desaparecido { background: var(--rojo-bg); color: var(--rojo); border-color: var(--rojo-border); }
+  .filter-pill.active-refugio { background: var(--azul-bg); color: var(--azul); border-color: var(--azul-border); }
+  .filter-pill.active-encontrado { background: var(--verde-bg); color: var(--verde); border-color: var(--verde-border); }
+
+  .results-count { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+  .cards-list { display: flex; flex-direction: column; gap: 10px; }
+  .persona-card {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    display: flex; cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .persona-card:hover { border-color: #bbb; }
+  .persona-card-foto {
+    width: 80px; flex-shrink: 0; background: #f0f0f0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .persona-card-foto img { width: 100%; height: 100%; object-fit: cover; }
+  .persona-card-info { flex: 1; padding: 12px 14px; }
+  .persona-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+  .persona-card-nombre { font-size: 15px; font-weight: 600; color: var(--text); }
+  .estado-badge {
+    font-size: 10px; font-weight: 600; padding: 3px 8px;
+    border-radius: 10px; white-space: nowrap;
+  }
+  .badge-desaparecido { background: var(--rojo-bg); color: var(--rojo); }
+  .badge-refugio { background: var(--azul-bg); color: var(--azul); }
+  .badge-encontrado { background: var(--verde-bg); color: var(--verde); }
+  .persona-card-meta { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+  .persona-card-meta strong { color: var(--text); }
+
+  .empty-state { text-align: center; padding: 48px 20px; color: var(--text-muted); }
+  .empty-state svg { display: block; margin: 0 auto 14px; opacity: 0.4; }
+  .empty-state p { font-size: 14px; }
+
+  /* MODAL FICHA COMPLETA */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5); z-index: 200;
+    align-items: flex-end; justify-content: center;
+    padding: 0;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--white); border-radius: 16px 16px 0 0;
+    width: 100%; max-width: 520px;
+    padding: 20px 16px 40px;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-handle { width: 36px; height: 4px; background: #ddd; border-radius: 2px; margin: 0 auto 16px; }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px;
+    background: none; border: none; cursor: pointer;
+    font-size: 20px; color: var(--text-muted);
+  }
+  .modal-header { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+
+  /* FOOTER */
+  .site-footer {
+    background: var(--text); color: rgba(255,255,255,0.6);
+    text-align: center; padding: 20px;
+    font-size: 12px; line-height: 1.8;
+  }
+  .site-footer strong { color: white; }
+
+  @media (max-width: 400px) {
+    .grid2 { grid-template-columns: 1fr; }
+    .share-grid { grid-template-columns: 1fr; }
+    .estado-grid { gap: 6px; }
+    .estado-opt { padding: 10px 4px; }
+    .estado-label { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+  </svg>
+  <div>
+    <h1>Venezuela Desaparecidos</h1>
+    <p>Terremoto 24 junio 2026</p>
+  </div>
+  <span class="header-badge">🔴 Emergencia activa</span>
+</header>
+
+<div class="alert-banner">
+  <strong>Emergencia nacional.</strong> Si estás en peligro llama al <strong>911</strong> o <strong>0800-DEFENSA</strong>.
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showSection('reportar', this)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    Reportar persona
+  </button>
+  <button class="tab-btn" onclick="showSection('buscar', this)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    Buscar personas
+  </button>
+</div>
+
+<!-- ===== REPORTAR ===== -->
+<div class="container">
+<div id="sec-reportar" class="section active">
+
+  <div class="progress-bar"><div class="progress-fill" id="progress" style="width:25%"></div></div>
+
+  <!-- PASO 1: ESTADO -->
+  <div class="step active" id="step1">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div>
+        <div class="step-title">¿Cuál es la situación?</div>
+        <div class="step-sub">Selecciona el estado actual de la persona</div>
+      </div>
+    </div>
+    <div class="estado-grid">
+      <div class="estado-opt sel-desaparecido" id="opt-desaparecido" onclick="selectEstado('desaparecido')">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#A32D2D" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+        <div class="estado-label">Desaparecido</div>
+        <div class="estado-desc">No se sabe su paradero</div>
+      </div>
+      <div class="estado-opt" id="opt-refugio" onclick="selectEstado('refugio')">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <div class="estado-label">En refugio</div>
+        <div class="estado-desc">Está a salvo en albergue</div>
+      </div>
+      <div class="estado-opt" id="opt-encontrado" onclick="selectEstado('encontrado')">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1D9E75" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <div class="estado-label">Encontrado</div>
+        <div class="estado-desc">Fue localizado/a</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn-next" onclick="goStep(2)">Continuar →</button>
+    </div>
+  </div>
+
+  <!-- PASO 2: FOTO -->
+  <div class="step" id="step2">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div>
+        <div class="step-title">Foto de la persona</div>
+        <div class="step-sub">Ayuda a identificarla más rápido (opcional)</div>
+      </div>
+    </div>
+    <img id="img-preview" class="preview-img" alt="Vista previa de la foto">
+    <button class="change-photo-btn" id="change-photo-btn" onclick="document.getElementById('file-input').click()">
+      Cambiar foto
+    </button>
+    <div class="photo-area" id="photo-drop" onclick="document.getElementById('file-input').click()">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      <p>Toca para subir una foto</p>
+      <small>JPG o PNG · máximo 5MB</small>
+    </div>
+    <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handlePhoto(this)">
+    <div class="actions">
+      <button class="btn-back" onclick="goStep(1)">← Atrás</button>
+      <button class="btn-next" onclick="goStep(3)">Continuar →</button>
+    </div>
+  </div>
+
+  <!-- PASO 3: DATOS -->
+  <div class="step" id="step3">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div>
+        <div class="step-title">Datos de la persona</div>
+        <div class="step-sub">Completa la información que tengas disponible</div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Nombre(s) *</label><input type="text" id="f-nombre" placeholder="María" autocomplete="off"></div>
+      <div class="field"><label>Apellido(s) *</label><input type="text" id="f-apellido" placeholder="González" autocomplete="off"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Cédula de identidad</label><input type="text" id="f-cedula" placeholder="V-12.345.678"></div>
+      <div class="field"><label>Edad aproximada</label><input type="text" id="f-edad" placeholder="35 años"></div>
+    </div>
+    <div class="field"><label id="label-dir">Última dirección conocida</label><input type="text" id="f-direccion" placeholder="Av. Bolívar, Morón, Carabobo"></div>
+    <div class="field" id="field-refugio-nombre" style="display:none">
+      <label>Nombre del refugio</label>
+      <select id="f-refugio-nombre" onchange="toggleRefugioOtro(this.value)">
+        <option value="">— Selecciona un refugio —</option>
+        <option value="Polideportivo San Felipe">Polideportivo San Felipe (Yaracuy)</option>
+        <option value="Escuela Técnica de Morón">Escuela Técnica de Morón (Carabobo)</option>
+        <option value="Liceo Andrés Bello - Maracay">Liceo Andrés Bello - Maracay (Aragua)</option>
+        <option value="Parque Caiza - Caracas">Parque Caiza - Caracas</option>
+        <option value="Centro Comercial Sambil - Caracas">Centro Comercial Sambil - Caracas</option>
+        <option value="Poliedro de Caracas">Poliedro de Caracas</option>
+        <option value="otro">Otro (escribir manualmente)</option>
+      </select>
+    </div>
+    <div class="field" id="field-refugio-otro" style="display:none">
+      <label>Especifica el refugio</label>
+      <input type="text" id="f-refugio-otro" placeholder="Nombre y dirección del refugio">
+    </div>
+    <div class="field"><label>Teléfono de contacto</label><input type="tel" id="f-telefono" placeholder="+58 412 000 0000"></div>
+    <div class="field"><label>Descripción o mensaje</label><textarea id="f-mensaje" placeholder="Llevaba ropa azul, estaba en el edificio X al momento del sismo..."></textarea></div>
+    <div class="actions">
+      <button class="btn-back" onclick="goStep(2)">← Atrás</button>
+      <button class="btn-next" onclick="goStep(4)">Ver ficha →</button>
+    </div>
+  </div>
+
+  <!-- PASO 4: FICHA -->
+  <div class="step" id="step4">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <div>
+        <div class="step-title">Ficha lista para compartir</div>
+        <div class="step-sub" id="step4-sub">Compártela en redes sociales y WhatsApp</div>
+      </div>
+    </div>
+
+    <div class="ficha-wrap">
+      <div class="ficha" id="ficha-card">
+        <div class="ficha-top" id="ficha-top-bar">
+          <svg id="ficha-top-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+          <div class="ficha-top-text">
+            <h2 id="ficha-titulo">PERSONA DESAPARECIDA</h2>
+            <p>Terremoto Venezuela · 24 junio 2026 · Por favor comparte</p>
+          </div>
+        </div>
+        <div class="ficha-body">
+          <div class="ficha-foto" id="ficha-foto-wrap">
+            <div class="ficha-foto-placeholder">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <div style="font-size:9px;color:#bbb;margin-top:4px">sin foto</div>
+            </div>
+          </div>
+          <div class="ficha-info">
+            <div class="ficha-nombre" id="ficha-nombre">Nombre Apellido</div>
+            <div class="ficha-row">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" id="svg-cedula" stroke="#A32D2D" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              <div><span class="ficha-row-label">Cédula</span><span class="ficha-row-val" id="ficha-cedula">—</span></div>
+            </div>
+            <div class="ficha-row">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" id="svg-edad" stroke="#A32D2D" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <div><span class="ficha-row-label">Edad</span><span class="ficha-row-val" id="ficha-edad">—</span></div>
+            </div>
+            <div class="ficha-row">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" id="svg-dir" stroke="#A32D2D" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <div><span class="ficha-row-label" id="ficha-label-dir">Última ubicación</span><span class="ficha-row-val" id="ficha-dir">—</span></div>
+            </div>
+            <div class="ficha-row">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" id="svg-tel" stroke="#A32D2D" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.65 3.18 2 2 0 0 1 3.62 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.1a16 16 0 0 0 6 6l.92-.92a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.73 16.92z"/></svg>
+              <div><span class="ficha-row-label">Contacto</span><span class="ficha-row-val highlight" id="ficha-tel">—</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="ficha-msg" id="ficha-msg-box">
+          <p id="ficha-msg">Si la has visto, por favor comunícate urgente al número de contacto.</p>
+        </div>
+        <div class="ficha-footer">
+          <div class="ficha-footer-tag">Reportado en <span id="ficha-footer-brand">VenezuelaDesaparecidos.org</span></div>
+          <div class="ficha-id" id="ficha-id">#VE-00000</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="share-grid">
+      <button class="share-btn whatsapp" onclick="shareWhatsApp()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.890-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg>
+        Compartir en WhatsApp
+      </button>
+      <button class="share-btn" onclick="copyText()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copiar texto
+      </button>
+      <button class="share-btn" onclick="downloadFicha()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Descargar imagen
+      </button>
+      <button class="share-btn" onclick="shareGeneral()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        Más opciones
+      </button>
+    </div>
+
+    <div style="margin-top:20px;display:flex;gap:8px;justify-content:space-between;align-items:center">
+      <button class="btn-back" onclick="goStep(3)">← Editar datos</button>
+      <button class="btn-next" id="btn-nueva" onclick="reportarOtra()">+ Reportar otra persona</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== BUSCAR ===== -->
+<div id="sec-buscar" class="section">
+  <div class="search-bar">
+    <input type="text" id="search-input" placeholder="Buscar por nombre o cédula..." oninput="renderSearch()">
+  </div>
+  <div class="filter-row">
+    <button class="filter-pill active-todos" id="pill-todos" onclick="setFilter('todos', this)">Todos</button>
+    <button class="filter-pill" id="pill-desaparecido" onclick="setFilter('desaparecido', this)">Desaparecidos</button>
+    <button class="filter-pill" id="pill-refugio" onclick="setFilter('refugio', this)">En refugio</button>
+    <button class="filter-pill" id="pill-encontrado" onclick="setFilter('encontrado', this)">Encontrados</button>
+  </div>
+  <div class="results-count" id="results-count">0 personas registradas</div>
+  <div class="cards-list" id="cards-list">
+    <div class="empty-state">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <p>Los reportes enviados aparecerán aquí.<br>Sé el primero en registrar una persona.</p>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- MODAL DETALLE -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal-content">
+    <div class="modal-handle"></div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <strong>Venezuela Desaparecidos</strong><br>
+  Plataforma de ayuda ciudadana · Terremoto 24 junio 2026<br>
+  Emergencias: <strong>911</strong> · Defensa Civil: <strong>0800-DEFENSA</strong>
+</footer>
+
+<script>
+let photoDataUrl = null;
+let fichaId = genId();
+let estadoActual = 'desaparecido';
+let filterActual = 'todos';
+let registros = JSON.parse(localStorage.getItem('ve_reportes') || '[]');
+
+const CFG = {
+  desaparecido: {
+    color:'#A32D2D', bg:'#FCEBEB', border:'#F7C1C1',
+    titulo:'PERSONA DESAPARECIDA',
+    msgDefault:'Si la has visto, por favor comunícate urgente al número de contacto.',
+    labelDir:'Última ubicación conocida',
+    msgBg:'#FFF5F5', emoji:'🚨', stepSub:'Compártela en redes y WhatsApp',
+    badgeClass:'badge-desaparecido'
+  },
+  refugio: {
+    color:'#185FA5', bg:'#E6F1FB', border:'#B5D4F4',
+    titulo:'PERSONA EN REFUGIO',
+    msgDefault:'Esta persona está a salvo en un refugio. Comunícate al número de contacto.',
+    labelDir:'Ubicación del refugio',
+    msgBg:'#EBF4FF', emoji:'🏠', stepSub:'Avisa a sus familiares que está a salvo',
+    badgeClass:'badge-refugio'
+  },
+  encontrado: {
+    color:'#1D9E75', bg:'#E1F5EE', border:'#9FE1CB',
+    titulo:'PERSONA ENCONTRADA',
+    msgDefault:'Esta persona fue localizada con vida. Gracias a todos por compartir.',
+    labelDir:'Lugar donde fue encontrada',
+    msgBg:'#EDFAF4', emoji:'✅', stepSub:'Comparte la buena noticia',
+    badgeClass:'badge-encontrado'
+  }
+};
+
+function genId() { return 'VE-' + Math.floor(10000 + Math.random() * 90000); }
+
+function showSection(sec, btn) {
+  document.getElementById('sec-reportar').classList.toggle('active', sec === 'reportar');
+  document.getElementById('sec-buscar').classList.toggle('active', sec === 'buscar');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (sec === 'buscar') renderSearch();
+}
+
+function selectEstado(e) {
+  estadoActual = e;
+  ['desaparecido','refugio','encontrado'].forEach(op => {
+    document.getElementById('opt-' + op).className = 'estado-opt';
+  });
+  document.getElementById('opt-' + e).classList.add('sel-' + e);
+  document.getElementById('label-dir').textContent = CFG[e].labelDir;
+  const showRefugio = e === 'refugio';
+  document.getElementById('field-refugio-nombre').style.display = showRefugio ? 'block' : 'none';
+  if (!showRefugio) {
+    document.getElementById('f-refugio-nombre').value = '';
+    document.getElementById('field-refugio-otro').style.display = 'none';
+  }
+}
+
+function toggleRefugioOtro(val) {
+  document.getElementById('field-refugio-otro').style.display = val === 'otro' ? 'block' : 'none';
+}
+
+function getRefugioNombre() {
+  const sel = document.getElementById('f-refugio-nombre').value;
+  if (!sel) return '';
+  if (sel === 'otro') return document.getElementById('f-refugio-otro').value.trim();
+  return sel;
+}
+
+function goStep(n) {
+  if (n === 4) buildFicha();
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step' + n).classList.add('active');
+  document.getElementById('progress').style.width = (n * 25) + '%';
+  window.scrollTo(0, 0);
+}
+
+function handlePhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    photoDataUrl = e.target.result;
+    const prev = document.getElementById('img-preview');
+    prev.src = photoDataUrl; prev.style.display = 'block';
+    document.getElementById('photo-drop').style.display = 'none';
+    document.getElementById('change-photo-btn').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function buildFicha() {
+  const cfg = CFG[estadoActual];
+  const nombre = (document.getElementById('f-nombre').value || 'Sin nombre').trim();
+  const apellido = (document.getElementById('f-apellido').value || '').trim();
+  const cedula = document.getElementById('f-cedula').value.trim() || '—';
+  const edad = document.getElementById('f-edad').value.trim() || '—';
+  const dir = document.getElementById('f-direccion').value.trim() || '—';
+  const refugioNombre = estadoActual === 'refugio' ? getRefugioNombre() : '';
+  const tel = document.getElementById('f-telefono').value.trim() || '—';
+  const msg = document.getElementById('f-mensaje').value.trim();
+
+  document.getElementById('ficha-top-bar').style.background = cfg.color;
+  document.getElementById('ficha-titulo').textContent = cfg.titulo;
+  document.getElementById('ficha-nombre').textContent = nombre + ' ' + apellido;
+  document.getElementById('ficha-nombre').style.borderBottomColor = cfg.color;
+  ['svg-cedula','svg-dir','svg-edad','svg-tel'].forEach(id => document.getElementById(id).setAttribute('stroke', cfg.color));
+  document.getElementById('ficha-tel').style.color = cfg.color;
+  document.getElementById('ficha-label-dir').textContent = CFG[estadoActual].labelDir;
+  document.getElementById('ficha-cedula').textContent = cedula;
+  document.getElementById('ficha-edad').textContent = edad;
+  document.getElementById('ficha-dir').textContent = refugioNombre || dir;
+  if (estadoActual === 'refugio' && refugioNombre) {
+    document.getElementById('ficha-label-dir').textContent = 'Refugio';
+  }
+  document.getElementById('ficha-tel').textContent = tel;
+  document.getElementById('ficha-msg').textContent = msg || cfg.msgDefault;
+  document.getElementById('ficha-msg-box').style.background = cfg.msgBg;
+  document.getElementById('ficha-msg-box').style.borderLeftColor = cfg.color;
+  document.getElementById('ficha-footer-brand').style.color = cfg.color;
+  document.getElementById('ficha-id').textContent = '#' + fichaId;
+  document.getElementById('step4-sub').textContent = cfg.stepSub;
+  document.getElementById('btn-nueva').style.background = cfg.color;
+
+  const fotoWrap = document.getElementById('ficha-foto-wrap');
+  fotoWrap.innerHTML = photoDataUrl
+    ? '<img src="' + photoDataUrl + '" style="width:100%;height:100%;object-fit:cover" alt="Foto">'
+    : '<div class="ficha-foto-placeholder"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><div style="font-size:9px;color:#bbb;margin-top:4px">sin foto</div></div>';
+
+  saveRegistro({ fichaId, estadoActual, nombre: nombre + ' ' + apellido, cedula, edad, dir, refugioNombre, tel, msg: msg || cfg.msgDefault, foto: photoDataUrl });
+}
+
+function saveRegistro(r) {
+  registros = registros.filter(x => x.fichaId !== r.fichaId);
+  registros.unshift(r);
+  localStorage.setItem('ve_reportes', JSON.stringify(registros.slice(0, 200)));
+}
+
+function getTexto() {
+  const cfg = CFG[estadoActual];
+  const n = document.getElementById('ficha-nombre').textContent;
+  const c = document.getElementById('ficha-cedula').textContent;
+  const d = document.getElementById('ficha-dir').textContent;
+  const t = document.getElementById('ficha-tel').textContent;
+  const m = document.getElementById('ficha-msg').textContent;
+  const refugio = document.getElementById('ficha-label-dir').textContent;
+  return cfg.emoji + ' ' + cfg.titulo + ' - Terremoto Venezuela\n\n👤 ' + n + '\n🪪 Cédula: ' + c + '\n📍 ' + refugio + ': ' + d + '\n📞 Contacto: ' + t + '\n\n' + m + '\n\nPor favor comparte. Ref: #' + fichaId;
+}
+
+function shareWhatsApp() { window.open('https://wa.me/?text=' + encodeURIComponent(getTexto()), '_blank'); }
+function shareGeneral() {
+  if (navigator.share) navigator.share({ title: CFG[estadoActual].titulo, text: getTexto() });
+  else copyText();
+}
+function copyText() {
+  const t = getTexto();
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => alert('Texto copiado. Pégalo en Instagram, X, Facebook o Telegram.'));
+  else { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); alert('Texto copiado.'); }
+}
+function downloadFicha() {
+  if (typeof html2canvas === 'undefined') { setTimeout(downloadFicha, 1000); return; }
+  html2canvas(document.getElementById('ficha-card'), { scale: 2, useCORS: true, backgroundColor: '#ffffff' })
+    .then(canvas => { const a = document.createElement('a'); a.download = estadoActual + '-' + fichaId + '.png'; a.href = canvas.toDataURL('image/png'); a.click(); })
+    .catch(() => alert('Usa "Copiar texto" para compartir.'));
+}
+
+function reportarOtra() {
+  photoDataUrl = null; fichaId = genId();
+  ['f-nombre','f-apellido','f-cedula','f-edad','f-direccion','f-telefono','f-mensaje'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('img-preview').style.display = 'none';
+  document.getElementById('photo-drop').style.display = 'block';
+  document.getElementById('change-photo-btn').style.display = 'none';
+  document.getElementById('file-input').value = '';
+  document.getElementById('f-refugio-nombre').value = '';
+  document.getElementById('f-refugio-otro').value = '';
+  document.getElementById('field-refugio-nombre').style.display = 'none';
+  document.getElementById('field-refugio-otro').style.display = 'none';
+  selectEstado('desaparecido');
+  goStep(1);
+}
+
+function setFilter(f, btn) {
+  filterActual = f;
+  document.querySelectorAll('.filter-pill').forEach(p => p.className = 'filter-pill');
+  btn.classList.add('active-' + f);
+  renderSearch();
+}
+
+function renderSearch() {
+  const q = document.getElementById('search-input').value.toLowerCase().trim();
+  let list = registros;
+  if (filterActual !== 'todos') list = list.filter(r => r.estadoActual === filterActual);
+  if (q) list = list.filter(r => (r.nombre + r.cedula).toLowerCase().includes(q));
+  const cnt = document.getElementById('results-count');
+  cnt.textContent = list.length + (list.length === 1 ? ' persona registrada' : ' personas registradas');
+  const container = document.getElementById('cards-list');
+  if (!list.length) {
+    container.innerHTML = '<div class="empty-state"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><p>' + (q ? 'Sin resultados para "' + q + '"' : 'No hay reportes aún.') + '</p></div>';
+    return;
+  }
+  container.innerHTML = list.map(r => {
+    const cfg = CFG[r.estadoActual];
+    return '<div class="persona-card" onclick="openModal(\'' + r.fichaId + '\')">' +
+      '<div class="persona-card-foto">' + (r.foto ? '<img src="' + r.foto + '" alt="Foto">' : '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>') + '</div>' +
+      '<div class="persona-card-info">' +
+        '<div class="persona-card-top"><div class="persona-card-nombre">' + r.nombre + '</div><span class="estado-badge ' + cfg.badgeClass + '">' + (r.estadoActual === 'desaparecido' ? 'Desaparecido' : r.estadoActual === 'refugio' ? 'En refugio' : 'Encontrado') + '</span></div>' +
+        '<div class="persona-card-meta">Cédula: <strong>' + r.cedula + '</strong> · ' + (r.estadoActual === 'refugio' && r.refugioNombre ? 'Refugio: <strong>' + r.refugioNombre + '</strong>' : cfg.labelDir + ': ' + r.dir) + '<br>📞 ' + r.tel + '</div>' +
+      '</div></div>';
+  }).join('');
+}
+
+function openModal(id) {
+  const r = registros.find(x => x.fichaId === id);
+  if (!r) return;
+  const cfg = CFG[r.estadoActual];
+  document.getElementById('modal-body').innerHTML =
+    '<div style="font-size:14px;font-weight:600;margin-bottom:12px;color:' + cfg.color + '">' + cfg.titulo + '</div>' +
+    (r.foto ? '<img src="' + r.foto + '" style="width:100%;max-height:220px;object-fit:cover;border-radius:8px;margin-bottom:14px">' : '') +
+    '<div style="font-size:20px;font-weight:700;margin-bottom:12px">' + r.nombre + '</div>' +
+    '<table style="width:100%;font-size:14px;border-collapse:collapse">' +
+    '<tr><td style="color:#888;padding:6px 0;width:40%">Cédula</td><td><strong>' + r.cedula + '</strong></td></tr>' +
+    '<tr><td style="color:#888;padding:6px 0">Edad</td><td>' + r.edad + '</td></tr>' +
+    '<tr><td style="color:#888;padding:6px 0">' + (r.estadoActual === 'refugio' && r.refugioNombre ? 'Refugio' : cfg.labelDir) + '</td><td><strong>' + (r.estadoActual === 'refugio' && r.refugioNombre ? r.refugioNombre : r.dir) + '</strong>' + (r.estadoActual === 'refugio' && r.refugioNombre && r.dir && r.dir !== '—' ? '<br><span style="font-size:12px;color:#888">' + r.dir + '</span>' : '') + '</td></tr>' +
+    '<tr><td style="color:#888;padding:6px 0">Contacto</td><td><strong style="color:' + cfg.color + '">' + r.tel + '</strong></td></tr>' +
+    '</table>' +
+    (r.msg ? '<div style="background:' + cfg.bg + ';border-left:3px solid ' + cfg.color + ';padding:10px 12px;margin-top:14px;border-radius:0 6px 6px 0;font-size:13px;color:#555;font-style:italic">' + r.msg + '</div>' : '') +
+    '<div style="margin-top:16px;display:flex;gap:8px">' +
+    '<button onclick="window.open(\'https://wa.me/?text=\' + encodeURIComponent(\'🚨 ' + r.nombre + ' · Cédula: ' + r.cedula + ' · Tel: ' + r.tel + ' · ' + cfg.labelDir + ': ' + r.dir + '\'), \'_blank\')" style="flex:1;padding:11px;background:#e7f7ef;border:1px solid #a8e0c5;border-radius:8px;color:#1a7a4a;font-size:13px;font-weight:600;cursor:pointer">WhatsApp</button>' +
+    '<button onclick="closeModal()" style="flex:1;padding:11px;border:1px solid #ddd;border-radius:8px;background:#fff;font-size:13px;cursor:pointer">Cerrar</button>' +
+    '</div>' +
+    '<div style="text-align:center;font-size:10px;color:#bbb;margin-top:10px">Ref: #' + r.fichaId + '</div>';
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modal-overlay')) {
+    document.getElementById('modal-overlay').classList.remove('open');
+  }
+}
+</script>
+</body>
+</html>
